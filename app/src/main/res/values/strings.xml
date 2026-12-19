@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Anywhere</string>
+    <string name="tile_label">Proxy</string>
+    <string name="tile_error">Error</string>
+
+    <string name="status_checking_root">Checking root</string>
+    <string name="status_checking_shizuku">Checking Shizuku</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_busy">Working</string>
+    <string name="status_no_permission">No permission</string>
+    <string name="status_not_installed">Xray not installed</string>
+    <string name="status_error_01">Error (01)</string>
+    <string name="status_error_10">Error (10)</string>
+
+    <string name="config_file">Config file</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="undo">Undo</string>
+    <string name="format">Format</string>
+    <string name="validate">Validate</string>
+
+    <string name="section_backend">Run with</string>
+    <string name="backend_root" translatable="false">Root</string>
+    <string name="backend_shizuku" translatable="false">Shizuku</string>
+    <string name="backend_locked_hint">Can be changed only while disconnected</string>
+    <string name="perm_granted">Granted</string>
+    <string name="perm_root_denied">Root access is not granted</string>
+    <string name="perm_shizuku_not_running">Shizuku is not running</string>
+    <string name="perm_shizuku_not_granted">Not allowed in Shizuku</string>
+    <string name="perm_shizuku_too_old">Shizuku is too old</string>
+    <string name="perm_shizuku_bind_failed">Could not start the Shizuku service</string>
+    <string name="action_request_permission">Allow</string>
+
+    <string name="section_components">Components</string>
+    <string name="not_installed">Not installed</string>
+    <string name="check_updates">Check for updates</string>
+    <string name="download_via_proxy">Download through the proxy</string>
+    <string name="state_checking">Checking…</string>
+    <string name="state_up_to_date">Up to date</string>
+    <string name="state_available">Update available (%1$s)</string>
+    <string name="state_incomparable">Can\'t compare</string>
+    <string name="state_no_check_url">No update check</string>
+    <string name="state_unreachable">Can\'t check</string>
+    <string name="state_bad_response">Unexpected response</string>
+    <string name="action_update">Update</string>
+    <string name="action_download">Download</string>
+    <string name="action_retry_proxy">Retry through the proxy</string>
+
+    <string name="section_boot">Boot</string>
+    <string name="boot_reset">Clear http_proxy at boot</string>
+    <string name="boot_reset_needs_permission">Needs WRITE_SECURE_SETTINGS</string>
+    <string name="action_grant_secure_settings">Grant WRITE_SECURE_SETTINGS</string>
+
+    <string name="section_about">About</string>
+    <string name="version_label">Version</string>
+
+    <string name="url_check">Update check URL</string>
+    <string name="url_download">Download URL</string>
+    <string name="url_checksum">Checksum URL (%1$s)</string>
+    <string name="url_placeholders">{tag}: the version from the update check URL. {arch}: this device\'s build, such as android-arm64-v8a.</string>
+    <string name="url_skipped_check">Updates are not checked</string>
+    <string name="url_skipped_checksum">Not verified</string>
+    <string name="url_fail_unreachable">Can\'t connect</string>
+    <string name="url_fail_http">HTTP %1$d</string>
+    <string name="url_fail_format">Unexpected format</string>
+    <string name="url_fail_not_zip">Not a zip file</string>
+    <string name="url_fail_needs_tag">{tag} needs a working update check URL</string>
+    <string name="url_fail_tag_in_check">The update check URL can\'t contain {tag}</string>
+    <string name="url_download_required">Required</string>
+    <string name="import_file">Import from file</string>
+    <string name="reset_default">Restore defaults</string>
+    <string name="import_title">Import %1$s</string>
+    <string name="import_hash_hint">SHA-256 (optional)</string>
+    <string name="import_hash_help">Paste a hash, or the contents of a .dgst or .sha256sum file. Leave it empty to install without verification.</string>
+    <string name="action_import">Import</string>
+
+    <string name="discard_title">Discard your changes?</string>
+    <string name="discard">Discard</string>
+    <string name="reconnect_title">Reconnect to use the new config?</string>
+    <string name="reconnect">Reconnect</string>
+    <string name="later">Later</string>
+
+    <string name="msg_no_config">There is no config file</string>
+    <string name="msg_config_syntax">The config is not valid JSON</string>
+    <string name="msg_config_no_inbound">The config has no mixed or http inbound on 127.0.0.1</string>
+    <string name="msg_config_bad_port">The inbound port is not valid</string>
+    <string name="msg_config_non_loopback">The inbound also accepts connections from other devices</string>
+    <string name="msg_geosite_missing">The config uses geosite, which is not installed</string>
+    <string name="msg_geoip_missing">The config uses geoip, which is not installed</string>
+    <string name="msg_start_failed">Xray did not start: %1$s</string>
+    <string name="msg_stop_failed">Xray did not stop</string>
+    <string name="msg_proxy_failed">Could not set http_proxy</string>
+    <string name="msg_updated">%1$s installed</string>
+    <string name="msg_reconnect_to_apply">Reconnect to use it</string>
+    <string name="msg_unverified">Installed without checksum verification</string>
+    <string name="msg_checksum_mismatch">The checksum does not match</string>
+    <string name="msg_checksum_format">Unexpected checksum format</string>
+    <string name="msg_download_failed">Download failed: %1$s</string>
+    <string name="msg_not_connected">The proxy is not running</string>
+    <string name="msg_bad_binary">Not an Xray binary that runs on this device</string>
+    <string name="msg_empty_file">The file is empty</string>
+    <string name="msg_install_failed">Could not write the file</string>
+    <string name="msg_granted">Permission granted</string>
+    <string name="msg_grant_failed">Could not grant the permission</string>
+    <string name="msg_saved">Saved</string>
+    <string name="msg_config_ok">The config is valid</string>
+    <string name="msg_config_test_failed">Xray rejected the config: %1$s</string>
+    <string name="msg_test_skipped">Saved without a test: Xray is not installed</string>
+    <string name="msg_format_comments">A config with comments can\'t be formatted</string>
+</resources>

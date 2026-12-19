@@ -1,0 +1,30 @@
+[versions]
+agp = "9.4.1"
+# Must match the Kotlin Gradle plugin that AGP's built-in Kotlin resolves to.
+kotlin = "2.4.21"
+composeBom = "2026.09.00"
+# M3 Expressive components (SegmentedListItem, MaterialExpressiveTheme, ...). Built on Compose 1.12,
+# like this BOM; the 2026.12 BOM would bring Compose 1.13, which needs compileSdk 37.1.
+material3 = "1.5.0"
+activityCompose = "1.13.0"
+lifecycle = "2.11.0"
+libsu = "6.0.0"
+shizuku = "13.1.5"
+junit = "4.13.2"
+orgJson = "20260814"
+
+[libraries]
+compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
+compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
+compose-material-icons-core = { module = "androidx.compose.material:material-icons-core" }
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+libsu-core = { module = "com.github.topjohnwu.libsu:core", version.ref = "libsu" }
+shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+junit = { module = "junit:junit", version.ref = "junit" }
+org-json = { module = "org.json:json", version.ref = "orgJson" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

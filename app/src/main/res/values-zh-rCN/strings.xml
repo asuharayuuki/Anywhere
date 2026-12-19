@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">代理</string>
+    <string name="tile_error">错误</string>
+
+    <string name="status_checking_root">正在检查 Root</string>
+    <string name="status_checking_shizuku">正在检查 Shizuku</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_disconnected">未连接</string>
+    <string name="status_busy">处理中</string>
+    <string name="status_no_permission">无权限</string>
+    <string name="status_not_installed">未安装 Xray</string>
+    <string name="status_error_01">错误 (01)</string>
+    <string name="status_error_10">错误 (10)</string>
+
+    <string name="config_file">配置文件</string>
+    <string name="settings">设置</string>
+    <string name="back">返回</string>
+    <string name="cancel">取消</string>
+    <string name="save">保存</string>
+    <string name="undo">撤销</string>
+    <string name="format">格式化</string>
+    <string name="validate">校验</string>
+
+    <string name="section_backend">运行方式</string>
+    <string name="backend_locked_hint">仅在未连接时可以更改</string>
+    <string name="perm_granted">已授权</string>
+    <string name="perm_root_denied">未获得 Root 权限</string>
+    <string name="perm_shizuku_not_running">Shizuku 未运行</string>
+    <string name="perm_shizuku_not_granted">未在 Shizuku 中授权</string>
+    <string name="perm_shizuku_too_old">Shizuku 版本过旧</string>
+    <string name="perm_shizuku_bind_failed">无法启动 Shizuku 服务</string>
+    <string name="action_request_permission">请求授权</string>
+
+    <string name="section_components">组件</string>
+    <string name="not_installed">未安装</string>
+    <string name="check_updates">检查更新</string>
+    <string name="download_via_proxy">通过代理下载</string>
+    <string name="state_checking">正在检查…</string>
+    <string name="state_up_to_date">已是最新</string>
+    <string name="state_available">有更新（%1$s）</string>
+    <string name="state_incomparable">无法比较</string>
+    <string name="state_no_check_url">不检查更新</string>
+    <string name="state_unreachable">无法检查</string>
+    <string name="state_bad_response">响应格式不正确</string>
+    <string name="action_update">更新</string>
+    <string name="action_download">下载</string>
+    <string name="action_retry_proxy">通过代理重试</string>
+
+    <string name="section_boot">开机</string>
+    <string name="boot_reset">开机时清除 http_proxy</string>
+    <string name="boot_reset_needs_permission">需要 WRITE_SECURE_SETTINGS 权限</string>
+    <string name="action_grant_secure_settings">授予 WRITE_SECURE_SETTINGS</string>
+
+    <string name="section_about">关于</string>
+    <string name="version_label">版本</string>
+
+    <string name="url_check">更新检查 URL</string>
+    <string name="url_download">下载 URL</string>
+    <string name="url_checksum">校验和 URL（%1$s）</string>
+    <string name="url_placeholders">{tag}：从更新检查 URL 获取的版本。{arch}：适合本设备的构建（如 android-arm64-v8a）。</string>
+    <string name="url_skipped_check">不检查更新</string>
+    <string name="url_skipped_checksum">不校验</string>
+    <string name="url_fail_unreachable">无法连接</string>
+    <string name="url_fail_http">HTTP %1$d</string>
+    <string name="url_fail_format">格式不正确</string>
+    <string name="url_fail_not_zip">不是 zip 文件</string>
+    <string name="url_fail_needs_tag">使用 {tag} 需要可用的更新检查 URL</string>
+    <string name="url_fail_tag_in_check">更新检查 URL 不能包含 {tag}</string>
+    <string name="url_download_required">必填</string>
+    <string name="import_file">从文件导入</string>
+    <string name="reset_default">恢复默认</string>
+    <string name="import_title">导入 %1$s</string>
+    <string name="import_hash_hint">SHA-256（可选）</string>
+    <string name="import_hash_help">粘贴哈希值，或 .dgst / .sha256sum 文件的内容。留空则不校验直接导入。</string>
+    <string name="action_import">导入</string>
+
+    <string name="discard_title">放弃更改？</string>
+    <string name="discard">放弃</string>
+    <string name="reconnect_title">使用新配置重新连接？</string>
+    <string name="reconnect">重新连接</string>
+    <string name="later">稍后</string>
+
+    <string name="msg_no_config">没有配置文件</string>
+    <string name="msg_config_syntax">配置文件不是有效的 JSON</string>
+    <string name="msg_config_no_inbound">配置中没有监听 127.0.0.1 的 mixed / http 入站</string>
+    <string name="msg_config_bad_port">入站端口无效</string>
+    <string name="msg_config_non_loopback">该入站也接受来自其他设备的连接</string>
+    <string name="msg_geosite_missing">配置使用了 geosite，但未安装 Geosite</string>
+    <string name="msg_geoip_missing">配置使用了 geoip，但未安装 GeoIP</string>
+    <string name="msg_start_failed">Xray 未能启动：%1$s</string>
+    <string name="msg_stop_failed">Xray 未能停止</string>
+    <string name="msg_proxy_failed">无法设置 http_proxy</string>
+    <string name="msg_updated">已安装 %1$s</string>
+    <string name="msg_reconnect_to_apply">重新连接后生效</string>
+    <string name="msg_unverified">已在未校验的情况下安装</string>
+    <string name="msg_checksum_mismatch">校验和不一致</string>
+    <string name="msg_checksum_format">校验和格式不正确</string>
+    <string name="msg_download_failed">下载失败：%1$s</string>
+    <string name="msg_not_connected">代理未运行</string>
+    <string name="msg_bad_binary">不是可在本设备运行的 Xray</string>
+    <string name="msg_empty_file">文件为空</string>
+    <string name="msg_install_failed">无法写入文件</string>
+    <string name="msg_granted">已授予权限</string>
+    <string name="msg_grant_failed">无法授予权限</string>
+    <string name="msg_saved">已保存</string>
+    <string name="msg_config_ok">配置文件有效</string>
+    <string name="msg_config_test_failed">Xray 拒绝了该配置：%1$s</string>
+    <string name="msg_test_skipped">未安装 Xray，已在未校验的情况下保存</string>
+    <string name="msg_format_comments">含注释的配置无法格式化</string>
+</resources>

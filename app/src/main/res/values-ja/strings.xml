@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tile_label">プロキシ</string>
+    <string name="tile_error">エラー</string>
+
+    <string name="status_checking_root">Root 確認中</string>
+    <string name="status_checking_shizuku">Shizuku 確認中</string>
+    <string name="status_connected">接続中</string>
+    <string name="status_disconnected">未接続</string>
+    <string name="status_busy">処理中</string>
+    <string name="status_no_permission">権限なし</string>
+    <string name="status_not_installed">Xray 未導入</string>
+    <string name="status_error_01">エラー (01)</string>
+    <string name="status_error_10">エラー (10)</string>
+
+    <string name="config_file">設定ファイル</string>
+    <string name="settings">設定</string>
+    <string name="back">戻る</string>
+    <string name="cancel">キャンセル</string>
+    <string name="save">保存</string>
+    <string name="undo">元に戻す</string>
+    <string name="format">整形</string>
+    <string name="validate">検証</string>
+
+    <string name="section_backend">実行方式</string>
+    <string name="backend_locked_hint">未接続のときだけ変更できます</string>
+    <string name="perm_granted">許可済み</string>
+    <string name="perm_root_denied">Root が許可されていません</string>
+    <string name="perm_shizuku_not_running">Shizuku が起動していません</string>
+    <string name="perm_shizuku_not_granted">Shizuku で許可されていません</string>
+    <string name="perm_shizuku_too_old">Shizuku が古すぎます</string>
+    <string name="perm_shizuku_bind_failed">Shizuku のサービスを起動できません</string>
+    <string name="action_request_permission">許可を求める</string>
+
+    <string name="section_components">コンポーネント</string>
+    <string name="not_installed">未導入</string>
+    <string name="check_updates">更新を確認</string>
+    <string name="download_via_proxy">プロキシ経由でダウンロード</string>
+    <string name="state_checking">確認中…</string>
+    <string name="state_up_to_date">最新</string>
+    <string name="state_available">更新あり（%1$s）</string>
+    <string name="state_incomparable">比較できません</string>
+    <string name="state_no_check_url">更新確認なし</string>
+    <string name="state_unreachable">確認できません</string>
+    <string name="state_bad_response">応答の形式が違います</string>
+    <string name="action_update">更新</string>
+    <string name="action_download">ダウンロード</string>
+    <string name="action_retry_proxy">プロキシ経由で再試行</string>
+
+    <string name="section_boot">起動時</string>
+    <string name="boot_reset">起動時に http_proxy をクリア</string>
+    <string name="boot_reset_needs_permission">WRITE_SECURE_SETTINGS が必要です</string>
+    <string name="action_grant_secure_settings">WRITE_SECURE_SETTINGS を付与</string>
+
+    <string name="section_about">情報</string>
+    <string name="version_label">バージョン</string>
+
+    <string name="url_check">更新確認 URL</string>
+    <string name="url_download">ダウンロード URL</string>
+    <string name="url_checksum">チェックサム URL（%1$s）</string>
+    <string name="url_placeholders">{tag}: 更新確認 URL から取得したバージョン。{arch}: この端末に合うビルド（android-arm64-v8a など）。</string>
+    <string name="url_skipped_check">更新確認はしません</string>
+    <string name="url_skipped_checksum">検証しません</string>
+    <string name="url_fail_unreachable">接続できません</string>
+    <string name="url_fail_http">HTTP %1$d</string>
+    <string name="url_fail_format">形式が違います</string>
+    <string name="url_fail_not_zip">zip ファイルではありません</string>
+    <string name="url_fail_needs_tag">{tag} を使うには、使える更新確認 URL が必要です</string>
+    <string name="url_fail_tag_in_check">更新確認 URL には {tag} を使えません</string>
+    <string name="url_download_required">必須です</string>
+    <string name="import_file">ファイルから導入</string>
+    <string name="reset_default">既定に戻す</string>
+    <string name="import_title">%1$s を導入</string>
+    <string name="import_hash_hint">SHA-256（任意）</string>
+    <string name="import_hash_help">ハッシュ、または .dgst / .sha256sum ファイルの中身を貼り付けてください。空欄のままにすると、検証せずに導入します。</string>
+    <string name="action_import">導入</string>
+
+    <string name="discard_title">変更を破棄しますか？</string>
+    <string name="discard">破棄</string>
+    <string name="reconnect_title">新しい設定で再接続しますか？</string>
+    <string name="reconnect">再接続</string>
+    <string name="later">後で</string>
+
+    <string name="msg_no_config">設定ファイルがありません</string>
+    <string name="msg_config_syntax">設定ファイルの JSON が正しくありません</string>
+    <string name="msg_config_no_inbound">127.0.0.1 で待ち受ける mixed / http の inbound がありません</string>
+    <string name="msg_config_bad_port">inbound のポートが正しくありません</string>
+    <string name="msg_config_non_loopback">inbound がほかの端末からの接続も受け付ける設定です</string>
+    <string name="msg_geosite_missing">設定が geosite を使っていますが、Geosite が未導入です</string>
+    <string name="msg_geoip_missing">設定が geoip を使っていますが、GeoIP が未導入です</string>
+    <string name="msg_start_failed">Xray を起動できません: %1$s</string>
+    <string name="msg_stop_failed">Xray を停止できません</string>
+    <string name="msg_proxy_failed">http_proxy を設定できません</string>
+    <string name="msg_updated">%1$s を導入しました</string>
+    <string name="msg_reconnect_to_apply">再接続すると反映されます</string>
+    <string name="msg_unverified">チェックサムを検証せずに導入しました</string>
+    <string name="msg_checksum_mismatch">チェックサムが一致しません</string>
+    <string name="msg_checksum_format">チェックサムの形式が違います</string>
+    <string name="msg_download_failed">ダウンロードに失敗しました: %1$s</string>
+    <string name="msg_not_connected">プロキシが動作していません</string>
+    <string name="msg_bad_binary">この端末で動く Xray ではありません</string>
+    <string name="msg_empty_file">ファイルが空です</string>
+    <string name="msg_install_failed">ファイルを書き込めません</string>
+    <string name="msg_granted">権限を付与しました</string>
+    <string name="msg_grant_failed">権限を付与できません</string>
+    <string name="msg_saved">保存しました</string>
+    <string name="msg_config_ok">設定ファイルは正常です</string>
+    <string name="msg_config_test_failed">Xray が設定を受け付けません: %1$s</string>
+    <string name="msg_test_skipped">Xray が未導入のため、検証せずに保存しました</string>
+    <string name="msg_format_comments">コメントを含む設定は整形できません</string>
+</resources>
