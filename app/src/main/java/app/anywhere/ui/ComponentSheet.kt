@@ -111,6 +111,7 @@ fun ComponentSheet(c: Component, onDismiss: () -> Unit) {
                             return@Button
                         }
                         UrlKind.entries.forEach { Prefs.setUrl(c, it, u.getValue(it)) }
+                        Updates.forgetCheck(c)
                         validating = true
                         scope.launch {
                             results = UrlValidator.validate(

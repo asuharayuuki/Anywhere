@@ -49,6 +49,20 @@ class ConfigTest {
     }
 
     @Test
+    fun otherLoopbackAddressIsNotReachable() {
+        val i = ConfigInspector.inspect("""{"inbounds":[{"protocol":"http","listen":"127.0.0.2","port":2080}]}""")
+        assertEquals(ConfigError.NO_INBOUND, i.error)
+    }
+
+    @Test
+    fun findsGeoRulesInKeysAndValues() {
+        val inbounds = """"inbounds":[{"protocol":"http","listen":"127.0.0.1","port":2080}]"""
+        val i = ConfigInspector.inspect("""{$inbounds,"dns":{"hosts":{"geosite:ads":"127.0.0.1"}},"routing":{"rules":[{"ip":["!geoip:cn"]}]}}""")
+        assertTrue(i.needsGeosite)
+        assertTrue(i.needsGeoip)
+    }
+
+    @Test
     fun errors() {
         assertEquals(ConfigError.SYNTAX, ConfigInspector.inspect("{ not json").error)
         assertEquals(ConfigError.SYNTAX, ConfigInspector.inspect("[]").error)

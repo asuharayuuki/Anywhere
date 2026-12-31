@@ -1,5 +1,6 @@
 package app.anywhere.core.xray
 
+import app.anywhere.core.proxy.SystemProxy
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -29,8 +30,8 @@ object ConfigInspector {
             null
         } ?: return Inspection(null, ConfigError.SYNTAX)
 
-        val needsGeosite = text.contains("geosite:")
-        val needsGeoip = text.contains("geoip:")
+        val needsGeosite = mentions(root, "geosite:")
+        val needsGeoip = mentions(root, "geoip:")
         val inbounds = root.opt("inbounds") as? JSONArray
             ?: return Inspection(null, ConfigError.NO_INBOUND, needsGeosite = needsGeosite, needsGeoip = needsGeoip)
 
@@ -40,7 +41,7 @@ object ConfigInspector {
             val protocol = inbound.optString("protocol").lowercase()
             if (protocol != "mixed" && protocol != "http") continue
             val listen = inbound.optString("listen").trim()
-            val loopback = listen.startsWith("127.")
+            val loopback = listen == SystemProxy.HOST
             if (!loopback && listen !in WILDCARDS) continue
             val port = portOf(inbound.opt("port"))
             if (port == null) {
@@ -55,6 +56,14 @@ object ConfigInspector {
             needsGeosite = needsGeosite,
             needsGeoip = needsGeoip,
         )
+    }
+
+    /** Looks at keys and string values only, so a rule that is commented out does not count. */
+    private fun mentions(node: Any?, prefix: String): Boolean = when (node) {
+        is JSONObject -> node.keys().asSequence().any { prefix in it || mentions(node.opt(it), prefix) }
+        is JSONArray -> (0 until node.length()).any { mentions(node.opt(it), prefix) }
+        is String -> prefix in node
+        else -> false
     }
 
     private fun portOf(value: Any?): Int? = when (value) {

@@ -17,7 +17,7 @@ import app.anywhere.core.update.Component
 enum class Screen { HOME, SETTINGS, EDITOR }
 
 @Composable
-fun AppRoot() {
+fun AppRoot(editor: EditorState) {
     var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     var openSheet by rememberSaveable { mutableStateOf<Component?>(null) }
     val snackbar = remember { SnackbarHostState() }
@@ -49,6 +49,13 @@ fun AppRoot() {
                 onBack = { screen = Screen.HOME },
             )
         }
-        Screen.EDITOR -> EditorScreen(snackbar = snackbar, onClose = { screen = Screen.HOME })
+        Screen.EDITOR -> EditorScreen(
+            state = editor,
+            snackbar = snackbar,
+            onClose = {
+                editor.close()
+                screen = Screen.HOME
+            },
+        )
     }
 }

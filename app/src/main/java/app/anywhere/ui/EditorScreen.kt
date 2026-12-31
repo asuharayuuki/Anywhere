@@ -32,8 +32,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,74 +60,20 @@ import app.anywhere.core.state.Controller
 import app.anywhere.core.state.xrayRunning
 import app.anywhere.core.xray.ConfigError
 import app.anywhere.core.xray.ConfigInspector
-import app.anywhere.core.xray.ConfigStore
 import app.anywhere.core.xray.JsonText
-import app.anywhere.core.xray.SaveResult
 import kotlinx.coroutines.launch
-
-private const val HISTORY_LIMIT = 200
-private const val HISTORY_GAP_MS = 600L
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun EditorScreen(snackbar: SnackbarHostState, onClose: () -> Unit) {
+fun EditorScreen(state: EditorState, snackbar: SnackbarHostState, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val status by Controller.status.collectAsStateWithLifecycle()
-    var saved by remember { mutableStateOf<String?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var value by remember { mutableStateOf(TextFieldValue("")) }
-    val history = remember { mutableStateListOf<TextFieldValue>() }
-    var lastPush by remember { mutableLongStateOf(0L) }
-    var working by remember { mutableStateOf(false) }
     var confirmDiscard by remember { mutableStateOf(false) }
-    var offerReconnect by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        val text = ConfigStore.load()
-        if (text == null) {
-            failed = true
-        } else {
-            saved = text
-            value = TextFieldValue(text)
-        }
-    }
+    LaunchedEffect(Unit) { state.open() }
 
-    val dirty = saved != null && value.text != saved
-    val close = { if (dirty) confirmDiscard = true else onClose() }
+    val close = { if (state.dirty) confirmDiscard = true else onClose() }
     BackHandler(onBack = close)
-
-    fun pushHistory(old: TextFieldValue) {
-        history.add(old)
-        if (history.size > HISTORY_LIMIT) history.removeAt(0)
-    }
-
-    fun replaceText(text: String) {
-        pushHistory(value)
-        value = TextFieldValue(text)
-    }
-
-    fun runCheck(commit: Boolean) {
-        val text = value.text
-        working = true
-        scope.launch {
-            when (val r = ConfigStore.check(text, commit)) {
-                is SaveResult.Ok -> {
-                    if (commit) saved = text
-                    Messages.post(
-                        when {
-                            !r.tested -> R.string.msg_test_skipped
-                            commit -> R.string.msg_saved
-                            else -> R.string.msg_config_ok
-                        },
-                    )
-                    if (r.nonLoopback) Messages.post(R.string.msg_config_non_loopback)
-                    if (commit && Controller.status.value.xrayRunning) offerReconnect = true
-                }
-                is SaveResult.Fail -> Messages.post(r.msg)
-            }
-            working = false
-        }
-    }
 
     Scaffold(
         containerColor = screenBackground,
@@ -139,27 +83,25 @@ fun EditorScreen(snackbar: SnackbarHostState, onClose: () -> Unit) {
                 navigationIcon = { BackButton(close) },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = screenBackground, scrolledContainerColor = screenBackground),
                 actions = {
-                    val ready = saved != null && !working
-                    IconButton(enabled = ready && history.isNotEmpty(), onClick = {
-                        value = history.removeAt(history.lastIndex)
-                    }) {
+                    val ready = state.saved != null && !state.working
+                    IconButton(enabled = ready && state.canUndo, onClick = { state.undo() }) {
                         Icon(painterResource(R.drawable.ic_undo), contentDescription = stringResource(R.string.undo))
                     }
                     IconButton(enabled = ready, onClick = {
-                        if (ConfigInspector.inspect(value.text).error == ConfigError.SYNTAX) {
+                        if (ConfigInspector.inspect(state.value.text).error == ConfigError.SYNTAX) {
                             Messages.post(R.string.msg_config_syntax)
                         } else {
-                            val formatted = JsonText.format(value.text)
+                            val formatted = JsonText.format(state.value.text)
                             if (formatted == null) Messages.post(R.string.msg_format_comments)
-                            else if (formatted != value.text) replaceText(formatted)
+                            else if (formatted != state.value.text) state.replaceText(formatted)
                         }
                     }) {
                         Icon(painterResource(R.drawable.ic_format), contentDescription = stringResource(R.string.format))
                     }
-                    IconButton(enabled = ready, onClick = { runCheck(commit = false) }) {
+                    IconButton(enabled = ready, onClick = { state.check(commit = false) }) {
                         Icon(Icons.Filled.Check, contentDescription = stringResource(R.string.validate))
                     }
-                    IconButton(enabled = ready && dirty, onClick = { runCheck(commit = true) }) {
+                    IconButton(enabled = ready && state.dirty, onClick = { state.check(commit = true) }) {
                         Icon(painterResource(R.drawable.ic_save), contentDescription = stringResource(R.string.save))
                     }
                 },
@@ -169,24 +111,15 @@ fun EditorScreen(snackbar: SnackbarHostState, onClose: () -> Unit) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding()) {
             when {
-                failed -> Text(
+                state.failed -> Text(
                     stringResource(R.string.status_no_permission),
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.error,
                 )
-                saved == null -> LoadingIndicator(Modifier.align(Alignment.Center))
-                else -> CodeSurface { CodeEditor(value) { new ->
-                    if (new.text != value.text) {
-                        val now = System.currentTimeMillis()
-                        if (now - lastPush > HISTORY_GAP_MS) {
-                            pushHistory(value)
-                        }
-                        lastPush = now
-                    }
-                    value = new
-                } }
+                state.saved == null -> LoadingIndicator(Modifier.align(Alignment.Center))
+                else -> CodeSurface { CodeEditor(state.value, state::edit) }
             }
-            if (working) LinearWavyProgressIndicator(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp))
+            if (state.working) LinearWavyProgressIndicator(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp))
         }
     }
 
@@ -204,17 +137,17 @@ fun EditorScreen(snackbar: SnackbarHostState, onClose: () -> Unit) {
         )
     }
 
-    if (offerReconnect && status.xrayRunning) {
+    if (state.offerReconnect && status.xrayRunning) {
         AlertDialog(
-            onDismissRequest = { offerReconnect = false },
+            onDismissRequest = { state.offerReconnect = false },
             title = { Text(stringResource(R.string.reconnect_title)) },
             confirmButton = {
                 TextButton(onClick = {
-                    offerReconnect = false
+                    state.offerReconnect = false
                     scope.launch { Controller.reconnect() }
                 }) { Text(stringResource(R.string.reconnect)) }
             },
-            dismissButton = { TextButton(onClick = { offerReconnect = false }) { Text(stringResource(R.string.later)) } },
+            dismissButton = { TextButton(onClick = { state.offerReconnect = false }) { Text(stringResource(R.string.later)) } },
         )
     }
 }

@@ -56,6 +56,14 @@ class XrayOpsTest {
     }
 
     @Test
+    fun trimLogKeepsTheShellSubstitution() {
+        assertEquals(
+            "[ \"\$(stat -c %s /data/local/tmp/xray/xray.log 2>/dev/null || echo 0)\" -gt 5242880 ] && : > /data/local/tmp/xray/xray.log; true",
+            record { it.trimLog() }.single(),
+        )
+    }
+
+    @Test
     fun proxyCommands() {
         assertEquals("settings put global http_proxy 127.0.0.1:2080", record { it.setProxy(2080) }.single())
         assertEquals("settings put global http_proxy :0", record { it.clearProxy() }.single())

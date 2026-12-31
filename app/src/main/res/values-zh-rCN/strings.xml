@@ -88,6 +88,7 @@
     <string name="msg_config_non_loopback">该入站也接受来自其他设备的连接</string>
     <string name="msg_geosite_missing">配置使用了 geosite，但未安装 Geosite</string>
     <string name="msg_geoip_missing">配置使用了 geoip，但未安装 GeoIP</string>
+    <string name="msg_port_in_use">端口 %1$d 已被其他应用占用</string>
     <string name="msg_start_failed">Xray 未能启动：%1$s</string>
     <string name="msg_stop_failed">Xray 未能停止</string>
     <string name="msg_proxy_failed">无法设置 http_proxy</string>

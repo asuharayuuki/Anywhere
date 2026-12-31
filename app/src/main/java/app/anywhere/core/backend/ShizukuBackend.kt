@@ -22,6 +22,9 @@ import kotlin.coroutines.resume
  * `daemon(false)`: Shizuku stops the service when the app process dies (the default, true,
  * would keep it running). Xray is started with setsid, so it is not part of the service's
  * process group and keeps running when the service goes away.
+ *
+ * Each session has its own tag. Shizuku keeps one service and one client-side connection per
+ * tag, so with a shared one, closing a session would also cut off the next.
  */
 object ShizukuBackend {
     const val PERMISSION_REQUEST = 2080
@@ -75,7 +78,7 @@ object ShizukuBackend {
         )
             .daemon(false)
             .processNameSuffix("priv")
-            .tag("priv")
+            .tag("priv-${System.nanoTime()}")
             .debuggable(BuildConfig.DEBUG)
             .version(BuildConfig.VERSION_CODE)
 

@@ -4,6 +4,7 @@ import app.anywhere.core.update.Arch
 import app.anywhere.core.update.ChecksumFormat
 import app.anywhere.core.update.Checksums
 import app.anywhere.core.update.Component
+import app.anywhere.core.update.Http
 import app.anywhere.core.update.UrlKind
 import app.anywhere.core.update.UrlTemplate
 import app.anywhere.core.update.VersionResponse
@@ -13,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.net.MalformedURLException
 
 class ParsersTest {
     // Copied from Xray-android-arm64-v8a.zip.dgst of v26.11.9.
@@ -84,6 +86,13 @@ class ParsersTest {
         )
         assertEquals("https://m.example/x.zip", UrlTemplate.expand(" https://m.example/x.zip ", null, arch = "android-arm64-v8a"))
         assertTrue(runCatching { UrlTemplate.expand(url, null, arch = "android-arm64-v8a") }.isFailure)
+    }
+
+    @Test
+    fun onlyHttpUrls() {
+        for (url in listOf("file:///etc/hosts", "ftp://m.example/x")) {
+            assertTrue(url, runCatching { Http.getText(url, null) }.exceptionOrNull() is MalformedURLException)
+        }
     }
 
     @Test

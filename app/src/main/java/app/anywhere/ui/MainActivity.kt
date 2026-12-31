@@ -9,6 +9,7 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import app.anywhere.App
 import app.anywhere.core.proxy.SystemProxy
 import app.anywhere.core.state.Controller
@@ -16,6 +17,8 @@ import app.anywhere.ui.theme.AnywhereTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val editor: EditorState by viewModels()
+
     private val proxyObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) = Controller.onProxyChanged()
     }
@@ -24,7 +27,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
-            AnywhereTheme { AppRoot() }
+            AnywhereTheme { AppRoot(editor) }
         }
     }
 

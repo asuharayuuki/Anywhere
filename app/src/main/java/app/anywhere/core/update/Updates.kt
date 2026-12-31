@@ -14,6 +14,7 @@ import app.anywhere.core.xray.XrayOps
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -46,7 +47,7 @@ sealed interface CheckState {
     data object NoCheckUrl : CheckState
     data object Unreachable : CheckState
     data object BadResponse : CheckState
-    data class Working(val progress: Float?) : CheckState
+    data class Working(val progress: Float?, val cancellable: Boolean = true) : CheckState
     data class Failed(val msg: Msg) : CheckState
 }
 
@@ -120,6 +121,7 @@ object Updates {
     }
 
     private suspend fun check(c: Component, forceProxy: Boolean) {
+        if (working(c)) return
         val url = Prefs.url(c, UrlKind.CHECK)
         if (url.isBlank()) {
             state(c, CheckState.NoCheckUrl)
@@ -138,7 +140,7 @@ object Updates {
                 CheckState.Unreachable
             }
         }
-        state(c, result)
+        if (!working(c)) state(c, result)
     }
 
     private fun compare(c: Component, tag: String): CheckState {
@@ -153,53 +155,72 @@ object Updates {
     }
 
     fun update(c: Component) {
-        val force = _rows.value.getValue(c).forceProxy
-        launchWork(c) { doUpdate(c, force) }
+        val row = _rows.value.getValue(c)
+        // The version on screen is the one to install; read it before the state changes.
+        val shown = (row.state as? CheckState.Available)?.tag ?: (row.state as? CheckState.Incomparable)?.tag
+        launchWork(c) { file -> download(c, row.forceProxy, shown, file) }
     }
 
     fun import(c: Component, uri: Uri, pastedHash: String) {
-        launchWork(c) { doImport(c, uri, pastedHash) }
+        launchWork(c) { file -> copy(uri, pastedHash, file) }
     }
 
     fun cancel(c: Component) {
         jobs[c]?.cancel()
     }
 
-    private fun launchWork(c: Component, work: suspend () -> CheckState) {
-        if (jobs[c]?.isActive == true) return
+    /** After the URLs changed: a version found through the old ones no longer applies. */
+    fun forgetCheck(c: Component) {
+        if (!working(c)) state(c, CheckState.Idle)
+    }
+
+    private fun working(c: Component) = jobs[c]?.isCompleted == false
+
+    /** A file ready to be installed. */
+    private class Staged(val sha: String, val tag: String?, val source: String, val verified: Boolean)
+
+    private fun launchWork(c: Component, stage: suspend (File) -> Staged) {
+        if (working(c)) return
         jobs[c] = App.scope.launch {
             state(c, CheckState.Working(null))
-            val result = try {
-                withContext(Dispatchers.IO) { work() }
+            var file: File? = null
+            try {
+                val staged = withContext(Dispatchers.IO) { stage(stageFile(c).also { file = it }) }
+                // From here on it runs to the end: cancelling could only hide what was installed.
+                withContext(NonCancellable) {
+                    state(c, CheckState.Working(null, cancellable = false))
+                    withContext(Dispatchers.IO) { install(c, file!!, staged) }
+                    reloadInstalled()
+                    state(c, if (staged.tag != null) CheckState.UpToDate else CheckState.Idle)
+                    if (!staged.verified) Messages.post(R.string.msg_unverified)
+                    Messages.post(R.string.msg_updated, c.displayName)
+                    if (Controller.status.value.xrayRunning) Messages.post(R.string.msg_reconnect_to_apply)
+                }
             } catch (e: CancellationException) {
                 state(c, CheckState.Idle)
                 throw e
             } catch (e: UpdateError) {
-                CheckState.Failed(e.msg)
+                state(c, CheckState.Failed(e.msg))
             } catch (_: ProxyUnavailableException) {
-                CheckState.Failed(Msg(R.string.msg_not_connected))
+                state(c, CheckState.Failed(Msg(R.string.msg_not_connected)))
             } catch (e: HttpStatusException) {
-                CheckState.Failed(Msg(R.string.msg_download_failed, "HTTP ${e.code}"))
+                state(c, CheckState.Failed(Msg(R.string.msg_download_failed, "HTTP ${e.code}")))
             } catch (e: IOException) {
-                CheckState.Failed(Msg(R.string.msg_download_failed, e.message ?: e.javaClass.simpleName))
-            }
-            state(c, result)
-            if (result !is CheckState.Failed) {
-                reloadInstalled()
-                Messages.post(R.string.msg_updated, c.displayName)
-                if (Controller.status.value.xrayRunning) Messages.post(R.string.msg_reconnect_to_apply)
+                state(c, CheckState.Failed(Msg(R.string.msg_download_failed, e.message ?: e.javaClass.simpleName)))
+            } finally {
+                file?.delete()
             }
         }
     }
 
-    private suspend fun doUpdate(c: Component, forceProxy: Boolean): CheckState {
+    /** Downloads to [file]. [shownTag]: the version the user saw, or null to ask the update check URL. */
+    private suspend fun download(c: Component, forceProxy: Boolean, shownTag: String?, file: File): Staged {
         val proxy = proxyPort(forceProxy)
         val downloadTemplate = Prefs.url(c, UrlKind.DOWNLOAD)
         val checksumTemplate = Prefs.url(c, UrlKind.CHECKSUM).trim()
         if (downloadTemplate.isBlank()) throw UpdateError(Msg(R.string.url_download_required))
 
-        val row = _rows.value.getValue(c)
-        var tag = (row.state as? CheckState.Available)?.tag ?: (row.state as? CheckState.Incomparable)?.tag
+        var tag = shownTag
         val checkUrl = Prefs.url(c, UrlKind.CHECK)
         if (tag == null && checkUrl.isNotBlank()) {
             tag = fetchTag(checkUrl, proxy) ?: throw UpdateError(Msg(R.string.state_bad_response))
@@ -210,48 +231,35 @@ object Updates {
         val downloadUrl = UrlTemplate.expand(downloadTemplate, tag)
         val checksumUrl = checksumTemplate.takeIf { it.isNotEmpty() }?.let { UrlTemplate.expand(it, tag) }
 
-        val file = stageFile(c)
-        try {
-            var sha: String
-            var attempt = 0
-            while (true) {
-                sha = Http.download(downloadUrl, proxy, file) { p -> state(c, CheckState.Working(p)) }
-                if (checksumUrl == null) break
-                val expected = Checksums.parse(c.checksumFormat, Http.getText(checksumUrl, proxy))
-                    ?: throw UpdateError(Msg(R.string.msg_checksum_format))
-                if (expected == sha) break
-                // A new release can appear between the two requests: fetch both once more.
-                if (++attempt >= 2) throw UpdateError(Msg(R.string.msg_checksum_mismatch))
-            }
-            install(c, file, sha, tag, "download")
-            if (checksumUrl == null) Messages.post(R.string.msg_unverified)
-        } finally {
-            file.delete()
+        var sha: String
+        var attempt = 0
+        while (true) {
+            sha = Http.download(downloadUrl, proxy, file) { p -> state(c, CheckState.Working(p)) }
+            if (checksumUrl == null) break
+            val expected = Checksums.parse(c.checksumFormat, Http.getText(checksumUrl, proxy))
+                ?: throw UpdateError(Msg(R.string.msg_checksum_format))
+            if (expected == sha) break
+            // A new release can appear between the two requests: fetch both once more.
+            if (++attempt >= 2) throw UpdateError(Msg(R.string.msg_checksum_mismatch))
         }
-        return if (tag != null) CheckState.UpToDate else CheckState.Idle
+        return Staged(sha, tag, "download", verified = checksumUrl != null)
     }
 
-    private suspend fun doImport(c: Component, uri: Uri, pastedHash: String): CheckState {
+    /** Copies the picked file to [file]. */
+    private fun copy(uri: Uri, pastedHash: String, file: File): Staged {
         val expected = pastedHash.trim().takeIf { it.isNotEmpty() }?.let {
             Checksums.parseAny(it) ?: throw UpdateError(Msg(R.string.msg_checksum_format))
         }
-        val file = stageFile(c)
-        try {
-            val md = MessageDigest.getInstance("SHA-256")
-            val input = App.context.contentResolver.openInputStream(uri) ?: throw UpdateError(Msg(R.string.msg_install_failed))
-            DigestInputStream(input, md).use { din -> file.outputStream().use { din.copyTo(it) } }
-            val sha = md.digest().toHex()
-            if (expected != null && expected != sha) throw UpdateError(Msg(R.string.msg_checksum_mismatch))
-            install(c, file, sha, null, "file")
-            if (expected == null) Messages.post(R.string.msg_unverified)
-        } finally {
-            file.delete()
-        }
-        return CheckState.Idle
+        val md = MessageDigest.getInstance("SHA-256")
+        val input = App.context.contentResolver.openInputStream(uri) ?: throw UpdateError(Msg(R.string.msg_install_failed))
+        DigestInputStream(input, md).use { din -> file.outputStream().use { din.copyTo(it) } }
+        val sha = md.digest().toHex()
+        if (expected != null && expected != sha) throw UpdateError(Msg(R.string.msg_checksum_mismatch))
+        return Staged(sha, null, "file", verified = expected != null)
     }
 
     /** Installs a verified file and records it in versions.json. */
-    private suspend fun install(c: Component, file: File, sha: String, tag: String?, source: String) {
+    private suspend fun install(c: Component, file: File, staged: Staged) {
         if (file.length() == 0L) throw UpdateError(Msg(R.string.msg_empty_file))
         val done = Sessions.withOps { ops ->
             if (!ops.ensureDir()) throw UpdateError(Msg(R.string.msg_install_failed))
@@ -271,7 +279,7 @@ object Updates {
                     "dat"
                 }
             }
-            val record = VersionRecord(sha, hashOf, tag, source, Instant.now().toString())
+            val record = VersionRecord(staged.sha, hashOf, staged.tag, staged.source, Instant.now().toString())
             ops.writeText(XrayOps.VERSIONS, VersionsFile.parse(ops.read(XrayOps.VERSIONS)).with(c, record).toJson())
         }
         if (done == null) throw UpdateError(Msg(R.string.status_no_permission))

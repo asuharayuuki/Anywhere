@@ -88,6 +88,7 @@
     <string name="msg_config_non_loopback">inbound がほかの端末からの接続も受け付ける設定です</string>
     <string name="msg_geosite_missing">設定が geosite を使っていますが、Geosite が未導入です</string>
     <string name="msg_geoip_missing">設定が geoip を使っていますが、GeoIP が未導入です</string>
+    <string name="msg_port_in_use">ポート %1$d は別のアプリが使用中です</string>
     <string name="msg_start_failed">Xray を起動できません: %1$s</string>
     <string name="msg_stop_failed">Xray を停止できません</string>
     <string name="msg_proxy_failed">http_proxy を設定できません</string>

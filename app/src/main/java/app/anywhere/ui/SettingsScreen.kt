@@ -323,7 +323,7 @@ private fun ComponentListItem(
         },
         trailingContent = {
             when (val s = row.state) {
-                is CheckState.Working -> TextButton(onClick = { Updates.cancel(c) }) { Text(stringResource(R.string.cancel)) }
+                is CheckState.Working -> if (s.cancellable) TextButton(onClick = { Updates.cancel(c) }) { Text(stringResource(R.string.cancel)) }
                 CheckState.Checking -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                 is CheckState.Available, is CheckState.Incomparable ->
                     TextButton(onClick = { Updates.update(c) }) { Text(stringResource(R.string.action_update)) }

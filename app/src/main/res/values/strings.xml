@@ -91,6 +91,7 @@
     <string name="msg_config_non_loopback">The inbound also accepts connections from other devices</string>
     <string name="msg_geosite_missing">The config uses geosite, which is not installed</string>
     <string name="msg_geoip_missing">The config uses geoip, which is not installed</string>
+    <string name="msg_port_in_use">Port %1$d is already used by another app</string>
     <string name="msg_start_failed">Xray did not start: %1$s</string>
     <string name="msg_stop_failed">Xray did not stop</string>
     <string name="msg_proxy_failed">Could not set http_proxy</string>

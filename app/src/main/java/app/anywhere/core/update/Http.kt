@@ -8,6 +8,7 @@ import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
+import java.net.MalformedURLException
 import java.net.Proxy
 import java.net.URL
 import java.security.MessageDigest
@@ -25,7 +26,9 @@ object Http {
     private fun open(url: String, proxyPort: Int?): HttpURLConnection {
         // NO_PROXY: a direct request must not follow the system http_proxy (our own Xray).
         val proxy = proxyPort?.let { Proxy(Proxy.Type.HTTP, InetSocketAddress(SystemProxy.HOST, it)) } ?: Proxy.NO_PROXY
-        return (URL(url).openConnection(proxy) as HttpURLConnection).apply {
+        val conn = URL(url).openConnection(proxy) as? HttpURLConnection
+            ?: throw MalformedURLException("Not an http(s) URL")
+        return conn.apply {
             connectTimeout = CONNECT_TIMEOUT
             readTimeout = READ_TIMEOUT
             instanceFollowRedirects = true

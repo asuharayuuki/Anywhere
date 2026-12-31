@@ -3,6 +3,7 @@ package app.anywhere.core.xray
 import app.anywhere.core.backend.ExecResult
 import app.anywhere.core.backend.PrivilegedSession
 import java.io.File
+import java.io.IOException
 
 data class RemoteStatus(
     val bin: Boolean,
@@ -24,6 +25,7 @@ class XrayOps(private val s: PrivilegedSession, private val stageDir: File) {
         const val TEST_CONFIG = "config.test.json"
         const val VERSIONS = "versions.json"
         const val LOG = "xray.log"
+        private const val LOG_LIMIT = 5 * 1024 * 1024
         private const val LABEL = "u:object_r:shell_data_file:s0"
 
         /** Prints the pids of Xray processes started from BIN. */
@@ -109,6 +111,11 @@ sleep 0.2
 
     fun logTail(): String = s.exec("tail -n 20 $DIR/$LOG 2>/dev/null").out
 
+    /** Empties the log once it is over 5 MB. Xray appends to it, so it goes on from the start. */
+    fun trimLog() {
+        s.exec("[ \"$(stat -c %s $DIR/$LOG 2>/dev/null || echo 0)\" -gt $LOG_LIMIT ] && : > $DIR/$LOG; true")
+    }
+
     fun remove(name: String) {
         s.exec("rm -f $DIR/$name")
     }
@@ -126,12 +133,15 @@ sleep 0.2
     }
 
     fun writeText(name: String, text: String, mode: String = "600"): Boolean {
-        val f = File.createTempFile("text", null, stageDir.apply { mkdirs() })
+        var f: File? = null
         return try {
+            f = File.createTempFile("text", null, stageDir.apply { mkdirs() })
             f.writeText(text)
             install(f, name, mode)
+        } catch (_: IOException) {
+            false // For example, the storage is full.
         } finally {
-            f.delete()
+            f?.delete()
         }
     }
 

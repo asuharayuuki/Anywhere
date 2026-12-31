@@ -5,6 +5,7 @@ import app.anywhere.core.Msg
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.net.MalformedURLException
 
 sealed interface UrlCheck {
     data class Ok(val detail: String? = null) : UrlCheck
@@ -70,6 +71,8 @@ object UrlValidator {
         block()
     } catch (e: HttpStatusException) {
         UrlCheck.Fail(Msg(R.string.url_fail_http, e.code))
+    } catch (_: MalformedURLException) {
+        UrlCheck.Fail(Msg(R.string.url_fail_format))
     } catch (_: IOException) {
         UrlCheck.Fail(Msg(R.string.url_fail_unreachable))
     } catch (_: IllegalArgumentException) {

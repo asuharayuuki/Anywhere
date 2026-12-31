@@ -19,9 +19,12 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Anywhere">
 
+        <!-- singleTop: the tile's long press adds CLEAR_TOP, which would otherwise destroy the open
+             screen and create it again, and MainActivity ends the process when it is destroyed. -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

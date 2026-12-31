@@ -2,12 +2,11 @@ package app.anywhere.core.state
 
 import app.anywhere.App
 import app.anywhere.R
+import app.anywhere.boot.BootReset
 import app.anywhere.core.Messages
 import app.anywhere.core.Prefs
 import app.anywhere.core.Sessions
-import app.anywhere.core.backend.Backends
 import app.anywhere.core.backend.DenyReason
-import app.anywhere.core.backend.OpenResult
 import app.anywhere.core.backend.ShizukuBackend
 import app.anywhere.core.proxy.SystemProxy
 import app.anywhere.core.xray.ConfigError
@@ -16,6 +15,7 @@ import app.anywhere.core.xray.RemoteStatus
 import app.anywhere.core.xray.XrayOps
 import app.anywhere.tile.Tiles
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,10 +42,19 @@ object Controller {
         }
     }
 
+    /**
+     * Runs [block] in the app's scope. Leaving the screen that asked for it cancels only the
+     * waiting; otherwise the result would never be published and the status would stay "working".
+     */
+    private suspend fun <T> detached(block: suspend () -> T): T = App.scope.async { block() }.await()
+
     /** Re-reads the state. [pushTile]: also update the tile (only when the main screen opens). */
-    suspend fun refresh(pushTile: Boolean) {
+    suspend fun refresh(pushTile: Boolean) = detached {
         mutex.withLock {
-            val st = run(showChecking = true) { evaluate(it) }
+            val st = run(showChecking = true) {
+                it.trimLog()
+                evaluate(it)
+            }
             publish(st, pushTile)
         }
     }
@@ -77,12 +86,14 @@ object Controller {
         return granted
     }
 
-    private suspend fun exclusive(op: (XrayOps) -> Status): Status = mutex.withLock {
-        _status.value = Status.Busy
-        val st = run(showChecking = false, op)
-        // A connection change made in the app: update the tile.
-        publish(st, pushTile = true)
-        st
+    private suspend fun exclusive(op: (XrayOps) -> Status): Status = detached {
+        mutex.withLock {
+            _status.value = Status.Busy
+            val st = run(showChecking = false, op)
+            // A connection change made in the app: update the tile.
+            publish(st, pushTile = true)
+            st
+        }
     }
 
     private suspend fun run(showChecking: Boolean, op: (XrayOps) -> Status): Status {
@@ -97,15 +108,14 @@ object Controller {
             null
         }
         try {
-            return when (val r = Backends.open(ctx, type)) {
-                is OpenResult.Denied -> {
-                    if (!showChecking) Messages.post(Sessions.denyMessage(r.reason))
-                    withContext(Dispatchers.IO) { withoutBackend(r.reason) }
-                }
-                is OpenResult.Ok -> withContext(Dispatchers.IO) {
-                    r.session.use { op(XrayOps(it, Sessions.stageDir)) }
-                }
-            }
+            return Sessions.withSession(
+                type,
+                onDenied = { reason ->
+                    if (!showChecking) Messages.post(Sessions.denyMessage(reason))
+                    withContext(Dispatchers.IO) { withoutBackend(reason) }
+                },
+                block = { op(it) },
+            )
         } finally {
             checking?.cancel()
         }
@@ -125,7 +135,9 @@ object Controller {
 
     private fun evaluate(ops: XrayOps, remote: RemoteStatus = ops.status()): Status {
         lastRemote = remote
-        return StatusRules.derive(remote.running, remote.bin, SystemProxy.read(ctx), Prefs.lastPort)
+        val st = StatusRules.derive(remote.running, remote.bin, SystemProxy.read(ctx), Prefs.lastPort)
+        if (st == Status.Connected) BootReset.markProxySet(ctx)
+        return st
     }
 
     /** Xray first, then http_proxy. */
@@ -161,11 +173,16 @@ object Controller {
         val port = inspection.port!!
 
         // Running, but not on this port (the config changed): restart it.
-        if (remote.running && !SystemProxy.probe(port)) {
+        if (remote.running && (port != Prefs.lastPort || !SystemProxy.probe(port))) {
             ops.stop()
             remote = remote.copy(running = false)
         }
         if (!remote.running) {
+            // Something answers although Xray is not running: the port belongs to another app.
+            if (SystemProxy.probe(port)) {
+                Messages.post(R.string.msg_port_in_use, port)
+                return evaluate(ops)
+            }
             ops.start()
             if (!waitForPort(ops, port)) {
                 val reason = ops.logTail().lines().lastOrNull { it.isNotBlank() }?.trim().orEmpty()
@@ -175,6 +192,7 @@ object Controller {
             }
         }
         Prefs.lastPort = port
+        BootReset.markProxySet(ctx)
         if (!ops.setProxy(port)) Messages.post(R.string.msg_proxy_failed)
         if (inspection.nonLoopback) Messages.post(R.string.msg_config_non_loopback)
         return evaluate(ops)
@@ -189,11 +207,11 @@ object Controller {
 
     private fun waitForPort(ops: XrayOps, port: Int): Boolean {
         repeat(50) { i ->
-            if (SystemProxy.probe(port, 100)) return true
+            if (SystemProxy.probe(port, 100)) return ops.status().running
             if (i % 10 == 9 && !ops.status().running) return false
             Thread.sleep(100)
         }
-        return SystemProxy.probe(port)
+        return SystemProxy.probe(port) && ops.status().running
     }
 
     fun configErrorMessage(e: ConfigError): Int = when (e) {
